@@ -18,6 +18,8 @@
 | 2026-11-21 | `--version` now prints `scan2pdf <version>`; usage and flag errors exit `2`, `--help` exits `0`, and runtime failures remain exit `1`. |
 | 2026-11-21 | Added the shared repository-settings script, Dependabot, issue and pull-request templates, and the security policy. |
 | 2026-11-28 | Backported the template's generic `repository.json`-driven settings script with private-repository handling and automatic ruleset creation. |
+| 2026-11-29 | Added image-path benchmarks for 300/600 dpi RGB, greyscale, PNG and JPEG inputs, plus CPU/allocation profiling instructions. |
+| 2026-11-29 | Replaced per-pixel image access with a slice-backed raster for trimming, greyscale detection and encoding; 300/600 dpi trimming is roughly 5-6x faster and PNG/JPEG load+trim roughly 2-2.5x faster. |
 
 ## Design notes
 
