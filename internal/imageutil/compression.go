@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"compress/zlib"
 	"fmt"
+	"sync"
 )
 
 func deflate(raw []byte) ([]byte, error) {
@@ -36,31 +37,26 @@ func (img EncodedImage) Dictionary() string {
 // Compare complete image objects, including predictor metadata. Keeping the
 // default candidate ensures that optimisation never enlarges an image object.
 func optimiseImage(raw []byte, channels int, best EncodedImage) (EncodedImage, error) {
-	consider := func(data []byte, bits int, predictor bool) error {
-		compressed, err := deflate(data)
-		if err != nil {
-			return err
-		}
-		candidate := best
-		candidate.Data, candidate.Bits, candidate.Predictor = compressed, bits, predictor
-		if len(candidate.Dictionary())+len(compressed) < len(best.Dictionary())+len(best.Data) {
-			best = candidate
-		}
-		return nil
+	type candidate struct {
+		data      []byte
+		bits      int
+		predictor bool
 	}
-	tryFilters := func(data []byte, stride, bpp, bits int) error {
+	var candidates []candidate
+
+	addFilters := func(data []byte, stride, bpp, bits int) {
 		// Up often suits repeated horizontal lines; adaptive filtering also handles
 		// gradients and colour. Both are reversible PNG predictors supported by PDF.
 		for _, adaptive := range []bool{false, true} {
-			if err := consider(filterRows(data, stride, bpp, adaptive), bits, true); err != nil {
-				return err
-			}
+			candidates = append(candidates, candidate{
+				data:      filterRows(data, stride, bpp, adaptive),
+				bits:      bits,
+				predictor: true,
+			})
 		}
-		return nil
 	}
-	if err := tryFilters(raw, best.Width*channels, channels, 8); err != nil {
-		return EncodedImage{}, err
-	}
+
+	addFilters(raw, best.Width*channels, channels, 8)
 	if channels == 1 {
 		binary := true
 		for _, v := range raw {
@@ -79,12 +75,38 @@ func optimiseImage(raw []byte, channels int, best EncodedImage) (EncodedImage, e
 					}
 				}
 			}
-			if err := consider(packed, 1, false); err != nil {
-				return EncodedImage{}, err
+			candidates = append(candidates, candidate{data: packed, bits: 1})
+			addFilters(packed, stride, 1, 1)
+		}
+	}
+
+	compressed := make([]EncodedImage, len(candidates))
+	errs := make([]error, len(candidates))
+	var wg sync.WaitGroup
+	for i, item := range candidates {
+		wg.Add(1)
+		go func(i int, item candidate) {
+			defer wg.Done()
+			encoded := best
+			data, err := deflate(item.data)
+			if err != nil {
+				errs[i] = err
+				return
 			}
-			if err := tryFilters(packed, stride, 1, 1); err != nil {
-				return EncodedImage{}, err
-			}
+			encoded.Data = data
+			encoded.Bits = item.bits
+			encoded.Predictor = item.predictor
+			compressed[i] = encoded
+		}(i, item)
+	}
+	wg.Wait()
+
+	for i, err := range errs {
+		if err != nil {
+			return EncodedImage{}, err
+		}
+		if len(compressed[i].Dictionary())+len(compressed[i].Data) < len(best.Dictionary())+len(best.Data) {
+			best = compressed[i]
 		}
 	}
 	return best, nil

@@ -20,6 +20,7 @@
 | 2026-11-28 | Backported the template's generic `repository.json`-driven settings script with private-repository handling and automatic ruleset creation. |
 | 2026-11-29 | Added image-path benchmarks for 300/600 dpi RGB, greyscale, PNG and JPEG inputs, plus CPU/allocation profiling instructions. |
 | 2026-11-29 | Replaced per-pixel image access with a slice-backed raster for trimming, greyscale detection and encoding; 300/600 dpi trimming is roughly 5-6x faster and PNG/JPEG load+trim roughly 2-2.5x faster. |
+| 2026-11-29 | Parallelised `--optimise` candidate compression with deterministic smallest-wins selection; 300 dpi optimised encoding falls from about 8.2 s to 6.2 s on this host. |
 
 ## Design notes
 
