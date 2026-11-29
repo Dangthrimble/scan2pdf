@@ -15,10 +15,6 @@ type raster struct {
 	channels int
 }
 
-func (r raster) bounds() image.Rectangle {
-	return image.Rect(0, 0, r.width, r.height)
-}
-
 // toRaster converts an image to a concrete pixel buffer. It avoids At calls for
 // the formats produced by the standard library's image decoders.
 func toRaster(img image.Image) raster {
@@ -48,7 +44,7 @@ func rasterFromRect(img image.Image, rect image.Rectangle) raster {
 	case *image.NRGBA:
 		pix := make([]byte, w*h*3)
 		for y := 0; y < h; y++ {
-			row := typed.Pix[(rect.Min.Y+y-typed.Rect.Min.Y)*typed.Stride+(rect.Min.X-typed.Rect.Min.X):]
+			row := typed.Pix[(rect.Min.Y+y-typed.Rect.Min.Y)*typed.Stride+(rect.Min.X-typed.Rect.Min.X)*4:]
 			out := pix[y*w*3:]
 			for x := 0; x < w; x++ {
 				src := row[x*4:]
@@ -62,7 +58,7 @@ func rasterFromRect(img image.Image, rect image.Rectangle) raster {
 	case *image.RGBA:
 		pix := make([]byte, w*h*3)
 		for y := 0; y < h; y++ {
-			row := typed.Pix[(rect.Min.Y+y-typed.Rect.Min.Y)*typed.Stride+(rect.Min.X-typed.Rect.Min.X):]
+			row := typed.Pix[(rect.Min.Y+y-typed.Rect.Min.Y)*typed.Stride+(rect.Min.X-typed.Rect.Min.X)*4:]
 			out := pix[y*w*3:]
 			for x := 0; x < w; x++ {
 				src := row[x*4:]

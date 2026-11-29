@@ -60,3 +60,20 @@ func TestRasterMatchesCompositing(t *testing.T) {
 		})
 	}
 }
+
+func TestRasterCroppedOffset(t *testing.T) {
+	img := image.NewRGBA(image.Rect(0, 0, 60, 70))
+	for i := 0; i < len(img.Pix); i += 4 {
+		img.Pix[i], img.Pix[i+1], img.Pix[i+2], img.Pix[i+3] = 255, 255, 255, 255
+	}
+	img.Set(17, 17, color.RGBA{R: 255, A: 255})
+	cropped := croppedImage{Image: img, rect: image.Rect(10, 10, 50, 60)}
+	r := toRaster(cropped)
+	if r.width != 40 || r.height != 50 || r.channels != 3 {
+		t.Fatalf("unexpected raster: %dx%d ch=%d", r.width, r.height, r.channels)
+	}
+	i := 7*r.stride + 7*3
+	if got := [3]byte{r.pix[i], r.pix[i+1], r.pix[i+2]}; got != [3]byte{255, 0, 0} {
+		t.Fatalf("cropped pixel = %v", got)
+	}
+}
