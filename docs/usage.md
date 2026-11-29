@@ -215,7 +215,8 @@ conversion or file error.
 ## Optional lossless PDF size optimisation
 
 Normal conversion favours speed. Add `--optimise` when a smaller PDF is worth
-extra processing time:
+extra processing time. It prioritises file size, not conversion speed; if size
+is not important, use normal conversion:
 
 ```sh
 scan2pdf --optimise "Sample.pdf"
