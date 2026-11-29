@@ -1,7 +1,6 @@
 package imageutil
 
 import (
-	"bytes"
 	"encoding/binary"
 	"errors"
 	"fmt"
@@ -154,85 +153,41 @@ func (c croppedImage) At(x, y int) color.Color {
 	return c.Image.At(c.rect.Min.X+x, c.rect.Min.Y+y)
 }
 
-func trimBounds(img image.Image, threshold uint8) (image.Rectangle, bool) {
-	b := img.Bounds()
-	minX, minY := b.Max.X, b.Max.Y
-	maxX, maxY := b.Min.X-1, b.Min.Y-1
-	found := false
-	for y := b.Min.Y; y < b.Max.Y; y++ {
-		for x := b.Min.X; x < b.Max.X; x++ {
-			if !isWhite(img.At(x, y), threshold) {
-				found = true
-				if x < minX {
-					minX = x
-				}
-				if y < minY {
-					minY = y
-				}
-				if x > maxX {
-					maxX = x
-				}
-				if y > maxY {
-					maxY = y
-				}
-			}
-		}
-	}
-	if !found {
-		return image.Rectangle{}, false
-	}
-	return image.Rect(minX, minY, maxX+1, maxY+1), true
-}
-
-func isWhite(c color.Color, threshold uint8) bool {
-	n := color.NRGBAModel.Convert(c).(color.NRGBA)
-	if n.A == 0 {
-		return true
-	}
-	composite := func(v uint8) uint8 {
-		return uint8((uint32(v)*uint32(n.A) + 255*uint32(255-n.A)) / 255)
-	}
-	return composite(n.R) >= threshold && composite(n.G) >= threshold && composite(n.B) >= threshold
-}
-
 // EncodeMode encodes with "default" (fast Flate) or "optimised" (optional size optimisation).
 func EncodeMode(img image.Image, mode string) (EncodedImage, error) {
-	b := img.Bounds()
-	w, h := b.Dx(), b.Dy()
-	gray := true
-	for y := b.Min.Y; y < b.Max.Y && gray; y++ {
-		for x := b.Min.X; x < b.Max.X; x++ {
-			r, g, bl := compositeRGB(img.At(x, y))
-			if r != g || g != bl {
+	r := toRaster(img)
+	w, h := r.width, r.height
+	gray := r.channels == 1
+	if !gray {
+		for i := 0; i < len(r.pix); i += 3 {
+			if r.pix[i] != r.pix[i+1] || r.pix[i+1] != r.pix[i+2] {
 				gray = false
 				break
 			}
 		}
 	}
 
-	var raw bytes.Buffer
 	channels := 3
 	space := "/DeviceRGB"
 	if gray {
 		channels = 1
 		space = "/DeviceGray"
 	}
-	raw.Grow(w * h * channels)
-	for y := b.Min.Y; y < b.Max.Y; y++ {
-		for x := b.Min.X; x < b.Max.X; x++ {
-			r, g, bl := compositeRGB(img.At(x, y))
-			if gray {
-				raw.WriteByte(r)
-			} else {
-				raw.WriteByte(r)
-				raw.WriteByte(g)
-				raw.WriteByte(bl)
+	raw := make([]byte, 0, w*h*channels)
+	if gray {
+		if r.channels == 1 {
+			raw = append(raw, r.pix...)
+		} else {
+			for i := 0; i < len(r.pix); i += 3 {
+				raw = append(raw, r.pix[i])
 			}
 		}
+	} else {
+		raw = append(raw, r.pix...)
 	}
 
 	enc := EncodedImage{Width: w, Height: h, ColorSpace: space, Bits: 8}
-	data, err := deflate(raw.Bytes())
+	data, err := deflate(raw)
 	if err != nil {
 		return EncodedImage{}, err
 	}
@@ -240,19 +195,5 @@ func EncodeMode(img image.Image, mode string) (EncodedImage, error) {
 	if mode == "default" {
 		return enc, nil
 	}
-	return optimiseImage(raw.Bytes(), channels, enc)
-}
-
-func compositeRGB(c color.Color) (uint8, uint8, uint8) {
-	n := color.NRGBAModel.Convert(c).(color.NRGBA)
-	if n.A == 255 {
-		return n.R, n.G, n.B
-	}
-	if n.A == 0 {
-		return 255, 255, 255
-	}
-	comp := func(v uint8) uint8 {
-		return uint8((uint32(v)*uint32(n.A) + 255*uint32(255-n.A)) / 255)
-	}
-	return comp(n.R), comp(n.G), comp(n.B)
+	return optimiseImage(raw, channels, enc)
 }

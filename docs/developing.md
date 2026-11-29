@@ -90,3 +90,32 @@ Use `--check` to report drift without changing anything:
 ```bash
 ./scripts/apply-repo-settings.sh --check
 ```
+
+## Performance benchmarks and profiles
+
+The image path has benchmarks for representative A4 pages at 300 and 600 dpi,
+in RGB and greyscale, with PNG and JPEG input:
+
+```sh
+go test -run '^$' -bench . -benchmem -benchtime=1x ./internal/imageutil
+```
+
+For a focused CPU and allocation profile:
+
+```sh
+go test -run '^$' \
+  -bench 'BenchmarkTrimBounds/300dpi/rgba|BenchmarkEncodeMode/300dpi/rgba/default|BenchmarkLoadAndTrim/300dpi/png' \
+  -benchtime=1x -cpuprofile /tmp/scan2pdf-cpu.prof -memprofile /tmp/scan2pdf-mem.prof \
+  ./internal/imageutil
+go tool pprof -top /tmp/scan2pdf-cpu.prof
+go tool pprof -top -alloc_space /tmp/scan2pdf-mem.prof
+```
+
+The synthetic images contain white margins and a dark printed-area rectangle so
+trimming does not short-circuit. Use `-benchtime` with more iterations when
+comparing changes; use `1x` when producing profiles.
+
+The current baseline shows the cost is dominated by per-pixel
+`image.Image.At` calls in trimming, grayscale detection and encoding, plus
+`zlib.BestCompression`. The benchmarks deliberately report allocations so
+changes to the pixel path can be compared directly.
