@@ -119,3 +119,16 @@ The current baseline shows the cost is dominated by per-pixel
 `image.Image.At` calls in trimming, grayscale detection and encoding, plus
 `zlib.BestCompression`. The benchmarks deliberately report allocations so
 changes to the pixel path can be compared directly.
+
+## Template synchronisation
+
+Shared files are kept aligned with the private `go-cli-template` repository.
+The list is in [`scripts/shared-files.txt`](../scripts/shared-files.txt).
+
+```bash
+./scripts/sync-shared.sh --template ../go-cli-template --check
+```
+
+Use `--update` to copy the template versions into this repository, then review
+the diff and run the checks above. `.template-version` records the template
+commit used for the last synchronisation.

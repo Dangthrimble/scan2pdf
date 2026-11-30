@@ -62,10 +62,22 @@ for it.
 - Do not commit, push, tag, or publish a release unless the maintainer has
   explicitly asked for that action.
 
-## Sibling repositories
+## Template alignment
 
-This repository is one of `forscore-setlist`, `forscore-metadata`, and
-`scan2pdf`. Shared files (`AGENTS.md`, `.agents/skills/`, CI shape, packaging
-tool, `.gitattributes`, issue templates) are kept aligned across them. The
-long-term source of truth is the `go-cli-template` repository. When changing a
-shared file, make the same change in the template and the sibling repositories.
+This repository is part of a set aligned with the private `go-cli-template`
+baseline. Shared files are listed in `scripts/shared-files.txt` and kept
+identical across the template and its aligned repositories. Compare or update them with:
+
+```bash
+./scripts/sync-shared.sh --template /path/to/go-cli-template --check
+./scripts/sync-shared.sh --template /path/to/go-cli-template --update
+```
+
+Product-specific files such as `AGENTS.md`, `README.md`, `docs/` and the
+workflows are initialised once and updated deliberately rather than
+overwritten wholesale.
+
+When adding a shared mechanism to the template, list it in
+`scripts/shared-files.txt` and either backport it or record it as
+template-only. When changing a shared file in an aligned repository, make the
+same change in the template so the other repositories inherit it.
