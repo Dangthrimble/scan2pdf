@@ -30,7 +30,7 @@ checks its `--version` output, adds the documentation, dependency notices and an
 internal checksum list, and writes the archive plus a `.zip.sha256` file.
 
 ```sh
-go run ./cmd/buildpackage -binary dist/scan2pdf -version v0.3.0 -out dist/packages
+go run ./cmd/buildpackage -binary dist/scan2pdf -version v0.3.1 -out dist/packages
 ```
 
 `release.json` supplies the product name, module path, command name and extra
