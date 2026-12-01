@@ -7,7 +7,7 @@ These packages contain a command-line executable. You do not need Go to run it.
 Prefer a numbered release from the repository’s
 [Releases page](https://github.com/Dangthrimble/scan2pdf/releases).
 Download the archive for your computer, for example
-`scan2pdf-v0.3.0-macos-apple-silicon.zip` or `scan2pdf-v0.3.0-linux-x64.zip`.
+`scan2pdf-v0.3.1-macos-apple-silicon.zip` or `scan2pdf-v0.3.1-linux-x64.zip`.
 
 Extract the archive and keep the extracted folder together. It contains:
 
@@ -25,13 +25,13 @@ Each archive has a `.zip.sha256` file, and the release provides a combined
 `SHA256SUMS.txt`. Compare the checksum before extracting:
 
 ```sh
-shasum -a 256 scan2pdf-v0.3.0-macos-apple-silicon.zip
+shasum -a 256 scan2pdf-v0.3.1-macos-apple-silicon.zip
 ```
 
 On Linux, use `sha256sum` with the downloaded filename. In PowerShell, use:
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath 'scan2pdf-v0.3.0-windows-x64.zip'
+Get-FileHash -Algorithm SHA256 -LiteralPath 'scan2pdf-v0.3.1-windows-x64.zip'
 ```
 
 Checksums detect changed or incomplete files; they do not provide a publisher
