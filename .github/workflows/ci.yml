@@ -35,8 +35,9 @@ jobs:
         include:
           - platform: macos-intel
             runner: macos-15-intel
+          # macos-26 ARM avoids the older macos-15 runner pool.
           - platform: macos-apple-silicon
-            runner: macos-15
+            runner: macos-26
           - platform: windows-x64
             runner: windows-2025
           - platform: windows-arm64
@@ -46,7 +47,7 @@ jobs:
           - platform: linux-arm64
             runner: ubuntu-24.04-arm
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -58,6 +59,8 @@ jobs:
         with:
           go-version-file: go.mod
           cache-dependency-path: go.sum
+          # Avoid post-job cache cleanup on the flaky macOS ARM runner.
+          cache: ${{ matrix.platform != 'macos-apple-silicon' }}
 
       - run: go mod download
       - run: go mod verify
@@ -120,7 +123,7 @@ jobs:
   runtime:
     name: Runtime (${{ matrix.target }})
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 20
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
@@ -128,8 +131,9 @@ jobs:
           - target: macos-intel
             runner: macos-15-intel
             python-arch: x64
+          # macos-26 ARM avoids the older macos-15 runner pool.
           - target: macos-apple-silicon
-            runner: macos-15
+            runner: macos-26
             python-arch: arm64
           - target: windows-x64
             runner: windows-2025
@@ -157,6 +161,8 @@ jobs:
         with:
           go-version-file: go.mod
           cache-dependency-path: go.sum
+          # Avoid post-job cache cleanup on the flaky macOS ARM runner.
+          cache: ${{ matrix.target != 'macos-apple-silicon' }}
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
