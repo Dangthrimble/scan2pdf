@@ -39,3 +39,15 @@
   `--force` is used.
 - `--optimise` compares filtered and predictor candidates against the default
   encoding and keeps the default when it is smaller.
+
+## Shared-file synchronisation (30 November 2026)
+
+- Backported `scripts/sync-shared.sh`, `scripts/shared-files.txt` and
+  `.template-version` from the Go CLI template.
+
+## Distribution documentation (1 December 2026)
+
+- Updated the install guide to current release examples and documented the
+  unsigned-build approval steps for macOS and Windows.
+- Recorded deferred signing, installers, automatic updates and website work in
+  the backlog.
