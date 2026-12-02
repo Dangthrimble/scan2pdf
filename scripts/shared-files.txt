@@ -20,3 +20,4 @@ internal/version/version_test.go
 scripts/apply-repo-settings.sh
 scripts/sync-shared.sh
 scripts/shared-files.txt
+.github/workflows/retry-macos.yml
