@@ -1,0 +1,46 @@
+name: Retry macOS ARM
+
+on:
+  workflow_run:
+    workflows: [CI, Release]
+    types: [completed]
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: retry-macos-arm-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  retry:
+    name: Retry cancelled macOS ARM job
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Rerun unstarted macOS ARM job
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          EVENT_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          set -euo pipefail
+          current_attempt="$(gh api "repos/$REPO/actions/runs/$RUN_ID" --jq .run_attempt)"
+          if [ "$current_attempt" != "$EVENT_ATTEMPT" ]; then
+            echo "A retry has already started for this run."
+            exit 0
+          fi
+          jobs="$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100")"
+          unstarted="$(jq '[.jobs[] | select(.name | contains("macos-apple-silicon")) | select((.steps | length) == 0)] | length' <<<"$jobs")"
+          if [ "$unstarted" -eq 0 ]; then
+            echo "No unstarted macOS ARM job to retry."
+            exit 0
+          fi
+          echo "Retrying unstarted macOS ARM job after a short delay."
+          sleep 300
+          gh run rerun "$RUN_ID" --repo "$REPO" --failed
